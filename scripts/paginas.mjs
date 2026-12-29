@@ -4,7 +4,19 @@ import { leerVideo } from "../src/video.js";
 const [usuario, repo] = (process.env.GITHUB_REPOSITORY || "usuario/repo").split("/");
 const raiz = `https://${usuario.toLowerCase()}.github.io/`;
 const sitio = repo.toLowerCase() === `${usuario.toLowerCase()}.github.io` ? raiz : `${raiz}${repo}/`;
-const { capitulos } = JSON.parse(readFileSync("public/contenido.json", "utf8"));
+async function deFirebase() {
+  const r = await fetch("https://firestore.googleapis.com/v1/projects/lrdg-tv/databases/(default)/documents:runQuery?key=AIzaSyDEzx6v04WeKiNeiVzincd8zrnSvIedjR0", {
+    method: "POST",
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "capitulos" }], where: { fieldFilter: { field: { fieldPath: "publicado" }, op: "EQUAL", value: { booleanValue: true } } } } }),
+  });
+  if (!r.ok) throw new Error(`Firebase respondió ${r.status}`);
+  return (await r.json()).filter((x) => x.document).map((x) =>
+    Object.fromEntries(Object.entries(x.document.fields).map(([k, v]) => [k, "integerValue" in v ? Number(v.integerValue) : Object.values(v)[0]])));
+}
+const capitulos = await deFirebase().catch((e) => {
+  console.warn(e.message);
+  return JSON.parse(readFileSync("public/contenido.json", "utf8")).capitulos;
+});
 
 const esc = (t = "") => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const iso = (d) => {
