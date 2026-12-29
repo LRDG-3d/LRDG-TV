@@ -1,17 +1,30 @@
 import Reproductor from "./Reproductor.jsx";
 import { leerVideo } from "./video.js";
 import { useState } from "react";
-import { Foto, Info, Rejilla, ListaNoticias, ListaEpisodios, dia, Principal } from "./componentes.jsx";
+import { Foto, Info, ListaNoticias, ListaEpisodios, dia } from "./componentes.jsx";
+import { Portada, Carrusel } from "./secciones.jsx";
+
+// 5 episodios al azar, iguales para todos los visitantes durante el mes
+function delMes(todos, nuevos) {
+  const hoy = new Date();
+  const mes = `${hoy.getFullYear()}-${hoy.getMonth()}`;
+  const azar = (id) => [...`${mes}:${id}`].reduce((h, x) => Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const antiguos = todos.filter((c) => !nuevos.includes(c));
+  const revolver = (lista) => [...lista].sort((a, b) => azar(a.id) - azar(b.id));
+  return [...revolver(antiguos), ...revolver(nuevos)].slice(0, 5);
+}
 
 export function Inicio({ capitulos, noticias }) {
+  const exclusivos = capitulos.filter((c) => c.seccion === "exclusivo");
+  const normales = capitulos.filter((c) => c.seccion !== "exclusivo");
+  const nuevos = normales.slice(0, 5);
   return (
     <>
-      <h2>Noticias del día</h2>
-      <Principal noticia={noticias[0]} />
-      <h2>Videos</h2>
-      <Rejilla lista={capitulos.slice(0, 6)} />
-      {noticias.length > 1 && <h2>Más noticias</h2>}
-      <ListaNoticias lista={noticias.slice(1, 4)} />
+      <Portada noticias={noticias.slice(0, 5)} />
+      <Carrusel titulo="Nuevos episodios" lista={nuevos} vacio="Todavía no hay episodios nuevos." />
+      <a className="ver-mas" href="#/capitulos">Ver más capítulos</a>
+      <Carrusel titulo="Repeticiones" lista={delMes(normales, nuevos)} vacio="Todavía no hay repeticiones." />
+      <Carrusel titulo="Contenido exclusivo" lista={exclusivos} vacio="Todavía no hay contenido exclusivo." />
     </>
   );
 }
@@ -19,9 +32,9 @@ export function Inicio({ capitulos, noticias }) {
 export function Noticias({ noticias }) {
   return (
     <>
-      <h2>Noticias</h2>
-      <Principal noticia={noticias[0]} />
-      <ListaNoticias lista={noticias.slice(1)} />
+      <h2 className="seccion">Noticias</h2>
+      <Portada noticias={noticias.slice(0, 5)} />
+      <ListaNoticias lista={noticias} />
     </>
   );
 }

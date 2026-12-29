@@ -4,19 +4,7 @@ import { leerVideo } from "../src/video.js";
 const [usuario, repo] = (process.env.GITHUB_REPOSITORY || "usuario/repo").split("/");
 const raiz = `https://${usuario.toLowerCase()}.github.io/`;
 const sitio = repo.toLowerCase() === `${usuario.toLowerCase()}.github.io` ? raiz : `${raiz}${repo}/`;
-async function deFirebase() {
-  const r = await fetch("https://firestore.googleapis.com/v1/projects/lrdg-tv/databases/(default)/documents:runQuery?key=AIzaSyDEzx6v04WeKiNeiVzincd8zrnSvIedjR0", {
-    method: "POST",
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "capitulos" }], where: { fieldFilter: { field: { fieldPath: "publicado" }, op: "EQUAL", value: { booleanValue: true } } } } }),
-  });
-  if (!r.ok) throw new Error(`Firebase respondió ${r.status}`);
-  return (await r.json()).filter((x) => x.document).map((x) =>
-    Object.fromEntries(Object.entries(x.document.fields).map(([k, v]) => [k, "integerValue" in v ? Number(v.integerValue) : Object.values(v)[0]])));
-}
-const capitulos = await deFirebase().catch((e) => {
-  console.warn(e.message);
-  return JSON.parse(readFileSync("public/contenido.json", "utf8")).capitulos;
-});
+const { capitulos } = JSON.parse(readFileSync("public/contenido.json", "utf8"));
 
 const esc = (t = "") => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const iso = (d) => {
@@ -33,7 +21,7 @@ const html = (titulo, descripcion, url, extra, cuerpo) => `<!DOCTYPE html>
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${url}">
 ${extra}
-<style>body{font:17px/1.5 Arial,sans-serif;max-width:760px;margin:auto;padding:14px;color:#111;background:#fff}
+<style>body{font:17px/1.5 Arial,sans-serif;max-width:760px;margin:auto;padding:14px;color:#fff;background:#000}
 a{color:#06799a}h1{color:#0ea5cd}img,iframe{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:0;margin-bottom:12px}</style>
 </head><body>${cuerpo}</body></html>`;
 

@@ -1,25 +1,25 @@
-import { useEffect, useState } from "react";
-import { subirImagen } from "./github.js";
-import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "firebase/firestore";
-import { auth, db } from "./firebase.js";
+import { useState } from "react";
+import { leer, guardar, subirImagen } from "./github.js";
 import { leerVideo, duracion } from "./video.js";
 
+// Cambia tu contraseña de números aquí
+const PIN = "1234";
+
 const vacio = {
-  capitulos: { titulo: "", temporada: 1, episodio: 1, url: "", imagen: "", duracion: "", texto: "" },
+  capitulos: { titulo: "", temporada: 1, episodio: 1, seccion: "nuevos", url: "", imagen: "", duracion: "", texto: "" },
   noticias: { titulo: "", imagen: "", texto: "" },
 };
-const etiquetas = { titulo: "Nombre o título", temporada: "Temporada", episodio: "Número de episodio", url: "URL de YouTube o Internet Archive", duracion: "Duración (automática)", imagen: "Miniatura o imagen (URL, opcional)", texto: "Descripción" };
+const etiquetas = { seccion: "Sección", titulo: "Nombre o título", temporada: "Temporada", episodio: "Número de episodio", url: "URL de YouTube o Internet Archive", duracion: "Duración (automática)", imagen: "Miniatura o imagen (URL, opcional)", texto: "Descripción" };
 
 export default function Admin({ alGuardar }) {
-  const [acceso, setAcceso] = useState({ correo: "", clave: "" });
-  const [usuario, setUsuario] = useState(undefined);
+  const [pin, setPin] = useState("");
+  const [dentro, setDentro] = useState(false);
   const [conexion, setConexion] = useState({
-    usuario: location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "LRDG-3d",
-    repo: location.pathname.split("/")[1] || "LRDG-TV",
+    usuario: location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "",
+    repo: location.pathname.split("/")[1] || "",
     token: "",
   });
-  const [datos, setDatos] = useState(null);
+  const [repo, setRepo] = useState(null);
   const [tipo, setTipo] = useState("capitulos");
   const [form, setForm] = useState(vacio.capitulos);
   const [aviso, setAviso] = useState("");
@@ -37,58 +37,21 @@ export default function Admin({ alGuardar }) {
     return ultimo ? { ...vacio.capitulos, temporada: ultimo.temporada, episodio: ultimo.episodio + 1 } : vacio.capitulos;
   };
 
-  async function cargar() {
-    const [capitulos, noticias] = await Promise.all(["capitulos", "noticias"].map(async (t) =>
-      (await getDocs(collection(db, t))).docs.map((d) => d.data()).sort((a, b) => new Date(b.fecha) - new Date(a.fecha))));
-    const todo = { capitulos, noticias };
-    setDatos(todo);
-    alGuardar({ capitulos: capitulos.filter((x) => x.publicado), noticias: noticias.filter((x) => x.publicado) });
-    return todo;
-  }
-
-  useEffect(() => onAuthStateChanged(auth, async (u) => {
-    setUsuario(u);
-    setDatos(null);
-    if (!u) return;
-    try {
-      const guardada = await getDoc(doc(db, "privado", "github"));
-      if (guardada.exists()) setConexion(guardada.data());
-      setForm(nuevo("capitulos", await cargar()));
-      setTipo("capitulos");
-    } catch (e) {
-      setAviso(`${e.message} Revisa las reglas. Tu UID es: ${u.uid}`);
-    }
-  }), []);
-
-  const entrar = () => intentar(async () => {
-    await signInWithEmailAndPassword(auth, acceso.correo, acceso.clave);
+  const conectar = () => intentar(async () => {
+    const r = await leer(conexion);
+    setRepo(r);
+    setForm(nuevo(tipo, r.datos));
     setAviso("");
   });
 
-  const guardarConexion = () => intentar(async () => {
-    await setDoc(doc(db, "privado", "github"), conexion);
-    setAviso("Conexión con GitHub guardada.");
-  });
-
-  const escribir = (item, mensaje) => intentar(async () => {
-    await setDoc(doc(db, tipo, String(item.id)), item);
-    setForm(nuevo(tipo, await cargar()));
-    setAviso(mensaje);
-  });
-
-  const borrar = (x) => intentar(async () => {
-    await deleteDoc(doc(db, tipo, String(x.id)));
-    setForm(nuevo(tipo, await cargar()));
-    setAviso("Borrado.");
-  });
-
-  const importar = () => intentar(async () => {
-    const viejo = await (await fetch(`./contenido.json?t=${Date.now()}`)).json();
-    for (const t of ["capitulos", "noticias"])
-      for (const x of viejo[t] || []) await setDoc(doc(db, t, String(x.id)), { ...x, publicado: true });
-    await cargar();
-    setAviso("Contenido anterior importado.");
-  });
+  async function subir(lista, mensaje) {
+    const datos = { ...repo.datos, [tipo]: lista };
+    const sha = await guardar(conexion, datos, repo.sha);
+    setRepo({ datos, sha });
+    alGuardar(datos);
+    setForm(nuevo(tipo, datos));
+    setAviso(mensaje + " La página pública cambia en 1 o 2 minutos.");
+  }
 
   async function calcular() {
     const video = leerVideo(form.url);
@@ -112,7 +75,7 @@ export default function Admin({ alGuardar }) {
     lienzo.getContext("2d").drawImage(foto, 0, 0, lienzo.width, lienzo.height);
     const imagen = await subirImagen(conexion, lienzo.toDataURL("image/jpeg", 0.85).split(",")[1]);
     setForm((f) => ({ ...f, imagen }));
-    setAviso("Miniatura subida. Ahora guarda el formulario.");
+    setAviso("Miniatura subida. Pulsa Publicar o Guardar cambios.");
   });
 
   const enviar = (e) => {
@@ -120,50 +83,46 @@ export default function Admin({ alGuardar }) {
     if (tipo === "capitulos" && !leerVideo(form.url)) return setAviso("Pon una URL válida de YouTube o Internet Archive.");
     const item = { ...form, id: form.id || Date.now(), fecha: form.fecha || new Date().toISOString() };
     if (tipo === "capitulos") Object.assign(item, { temporada: Number(form.temporada), episodio: Number(form.episodio) });
-    item.publicado = Boolean(form.publicado);
-    escribir(item, item.publicado ? "Cambios guardados." : "Borrador guardado. Pulsa Publicar en la lista.");
+    intentar(() => subir([item, ...repo.datos[tipo].filter((x) => x.id !== item.id)], "Guardado."));
   };
 
-  if (usuario === undefined) return <p>Cargando...</p>;
-
-  if (!usuario) return (
-    <form onSubmit={(e) => { e.preventDefault(); entrar(); }}>
-      <h2>Iniciar sesión</h2>
-      <label>Correo<input required type="email" autoComplete="username" value={acceso.correo} onChange={(e) => setAcceso({ ...acceso, correo: e.target.value })} /></label>
-      <label>Contraseña<input required type="password" autoComplete="current-password" value={acceso.clave} onChange={(e) => setAcceso({ ...acceso, clave: e.target.value })} /></label>
-      <button disabled={ocupado}>Entrar</button>
+  if (!dentro) return (
+    <form onSubmit={(e) => { e.preventDefault(); pin === PIN ? (setDentro(true), setAviso("")) : setAviso("Contraseña incorrecta."); }}>
+      <h2>Admin</h2>
+      <label>Contraseña<input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+      <button>Entrar</button>
       <p role="status">{aviso}</p>
     </form>
   );
 
-  if (!datos) return (
-    <>
-      <p role="status">{aviso || "Cargando..."}</p>
-      <button className="suave" onClick={() => signOut(auth)}>Cerrar sesión</button>
-    </>
+  if (!repo) return (
+    <form onSubmit={(e) => { e.preventDefault(); conectar(); }}>
+      <h2>Conectar GitHub</h2>
+      {[["usuario", "Usuario"], ["repo", "Repositorio"], ["token", "Token"]].map(([k, t]) => (
+        <label key={k}>{t}<input required type={k === "token" ? "password" : "text"} autoCapitalize="none" value={conexion[k]} onChange={(e) => setConexion({ ...conexion, [k]: e.target.value.trim() })} /></label>
+      ))}
+      <button disabled={ocupado}>Conectar</button>
+      <p role="status">{aviso}</p>
+    </form>
   );
 
   return (
     <>
       <h2>Admin</h2>
-      <button className="suave" onClick={() => signOut(auth)}>Cerrar sesión</button>
-      <details>
-        <summary>GitHub (solo para miniaturas)</summary>
-        {[["usuario", "Usuario"], ["repo", "Repositorio"], ["token", "Token"]].map(([k, t]) => (
-          <label key={k}>{t}<input type={k === "token" ? "password" : "text"} autoCapitalize="none" value={conexion[k]} onChange={(e) => setConexion({ ...conexion, [k]: e.target.value.trim() })} /></label>
-        ))}
-        <button type="button" disabled={ocupado} onClick={guardarConexion}>Guardar conexión</button>
-      </details>
-      {!datos.capitulos.length && !datos.noticias.length && <button disabled={ocupado} onClick={importar}>Importar contenido anterior</button>}
       {["capitulos", "noticias"].map((t) => (
-        <button key={t} className={t === tipo ? "" : "suave"} onClick={() => { setTipo(t); setForm(nuevo(t, datos)); setAviso(""); }}>
+        <button key={t} className={t === tipo ? "" : "suave"} onClick={() => { setTipo(t); setForm(nuevo(t, repo.datos)); setAviso(""); }}>
           {t === "capitulos" ? "Episodios" : "Noticias"}
         </button>
       ))}
       <form onSubmit={enviar}>
         {Object.keys(vacio[tipo]).map((k) => (
           <label key={k}>{etiquetas[k]}
-            {k === "texto" ? (
+            {k === "seccion" ? (
+              <select value={form[k]} onChange={(e) => setForm({ ...form, seccion: e.target.value })}>
+                <option value="nuevos">Automática (nuevos y repeticiones)</option>
+                <option value="exclusivo">Contenido exclusivo</option>
+              </select>
+            ) : k === "texto" ? (
               <textarea rows="4" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
             ) : (
               <input required={["titulo", "url", "temporada", "episodio"].includes(k)} type={k === "temporada" || k === "episodio" ? "number" : "text"} min="1"
@@ -174,16 +133,15 @@ export default function Admin({ alGuardar }) {
         <label>Elegir miniatura del teléfono
           <input type="file" accept="image/*" onChange={(e) => { elegirFoto(e.target.files[0]); e.target.value = ""; }} />
         </label>
-        <button disabled={ocupado}>{form.id ? "Guardar cambios" : "Guardar borrador"}</button>
-        {form.id && <button type="button" className="suave" onClick={() => setForm(nuevo(tipo, datos))}>Cancelar</button>}
+        <button disabled={ocupado}>{form.id ? "Guardar cambios" : "Publicar"}</button>
+        {form.id && <button type="button" className="suave" onClick={() => setForm(nuevo(tipo, repo.datos))}>Cancelar</button>}
         <p role="status">{aviso}</p>
       </form>
-      {datos[tipo].map((x) => (
+      {repo.datos[tipo].map((x) => (
         <div className="gestion" key={x.id}>
-          <span>{tipo === "capitulos" && `T${x.temporada} E${x.episodio}: `}{x.titulo}{!x.publicado && " (borrador)"}</span>
-          <button className="suave" disabled={ocupado} onClick={() => escribir({ ...x, publicado: !x.publicado, fecha: x.publicado ? x.fecha : new Date().toISOString() }, x.publicado ? "Ocultado." : "Publicado.")}>{x.publicado ? "Ocultar" : "Publicar"}</button>
+          <span>{tipo === "capitulos" && `T${x.temporada} E${x.episodio}: `}{x.titulo}</span>
           <button className="suave" onClick={() => { setForm({ ...vacio[tipo], ...x }); window.scrollTo(0, 0); }}>Editar</button>
-          <button className="suave" disabled={ocupado} onClick={() => window.confirm(`¿Borrar "${x.titulo}"?`) && borrar(x)}>Borrar</button>
+          <button className="suave" disabled={ocupado} onClick={() => window.confirm(`¿Borrar "${x.titulo}"?`) && intentar(() => subir(repo.datos[tipo].filter((y) => y.id !== x.id), "Borrado."))}>Borrar</button>
         </div>
       ))}
     </>
