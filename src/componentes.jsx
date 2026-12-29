@@ -5,7 +5,7 @@ export const dia = (f) =>
 
 export function Foto({ item }) {
   const src = item.imagen || leerVideo(item.url)?.miniatura;
-  return <span className="foto" style={src ? { backgroundImage: `url("${src}")` } : undefined} />;
+  return src ? <img className="foto" src={src} alt={item.titulo} loading="lazy" /> : <span className="foto" />;
 }
 
 export function Info({ item }) {

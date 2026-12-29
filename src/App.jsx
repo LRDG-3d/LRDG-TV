@@ -70,7 +70,7 @@ export default function App() {
       </nav>
       <main className="ancho">{pagina}</main>
       <footer>
-        <div className="ancho">La Rosa de Capítulos. Página hecha por fans, sin relación oficial con la televisora.</div>
+        <div className="ancho">La Rosa de Capítulos. Página hecha por fans, sin relación oficial con la televisora. <a href="./capitulos/">Lista de capítulos</a></div>
       </footer>
     </>
   );
