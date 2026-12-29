@@ -42,8 +42,6 @@ export function Capitulos({ capitulos }) {
 export function Detalle({ item, volver, nombre, otros }) {
   if (!item) return <p>No se encontró. <a href={volver}>Volver a {nombre}</a></p>;
   const orden = [...(otros || [])].sort((a, b) => a.temporada - b.temporada || a.episodio - b.episodio);
-  const siguiente = orden[orden.findIndex((c) => c.id === item.id) + 1];
-  const orden = [...(otros || [])].sort((a, b) => a.temporada - b.temporada || a.episodio - b.episodio);
   const sig = otros && orden[orden.findIndex((c) => c.id === item.id) + 1];
   return (
     <article className={otros ? "oscuro" : undefined}>
