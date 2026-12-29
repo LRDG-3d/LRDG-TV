@@ -1,1 +1,15 @@
-{ "capitulos": [], "noticias": [] }
+{
+  "capitulos": [
+    {
+      "titulo": "Isisjsjsja",
+      "temporada": 1,
+      "episodio": 1,
+      "url": "https://youtu.be/IukAmOF5dVo?si=M1u60txNbmcNCmD1",
+      "duracion": "1:15",
+      "texto": "",
+      "id": 1798511456656,
+      "fecha": "2026-12-29T02:30:56.656Z"
+    }
+  ],
+  "noticias": []
+}
