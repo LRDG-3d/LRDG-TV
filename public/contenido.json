@@ -1,1 +1,15 @@
-{ "capitulos": [], "noticias": [] }
+{
+  "capitulos": [
+    {
+      "titulo": "EJEMPLO",
+      "temporada": 1,
+      "episodio": 1,
+      "url": "https://youtu.be/drN_mLIS-i0?si=8mVqm20NhhV35AYf",
+      "duracion": "44:00",
+      "texto": "Hudidjdk",
+      "id": 1798509015068,
+      "fecha": "2026-12-29T01:50:15.068Z"
+    }
+  ],
+  "noticias": []
+}
