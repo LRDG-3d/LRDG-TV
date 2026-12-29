@@ -1,4 +1,15 @@
 {
-  "capitulos": [],
+  "capitulos": [
+    {
+      "titulo": "C69: Bailar para la vida",
+      "temporada": 1,
+      "episodio": 69,
+      "url": "https://archive.org/download/1002938397126_001/CAPITULOS/LRDG-T1-E69.mp4",
+      "duracion": "",
+      "texto": "Los amigos de Isabela descubrirán que su madre trabaja en un table dance, sólo el amor filial de madre e hija podrá a ayudarlas a enfrentar la humillación que les espera.",
+      "id": 1798512628925,
+      "fecha": "2026-12-29T02:50:28.925Z"
+    }
+  ],
   "noticias": []
 }
