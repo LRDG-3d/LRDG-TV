@@ -58,8 +58,8 @@ export function Detalle({ item, volver, nombre, otros }) {
           <h3>Descripción</h3>
           <p className="descripcion">{item.texto || "Este episodio todavía no tiene descripción."}</p>
           <small>Temporada {item.temporada}, episodio {item.episodio}. Publicado el {dia(item.fecha)}.</small>
-          <h2>Más capítulos</h2>
-          <ListaEpisodios lista={otros.filter((c) => c.id !== item.id).slice(0, 6)} />
+          {otros.length > 1 && <h2>Más capítulos</h2>}
+          {otros.length > 1 && <ListaEpisodios lista={otros.filter((c) => c.id !== item.id).slice(0, 6)} />}
         </>
       ) : (
         <>
