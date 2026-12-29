@@ -1,0 +1,37 @@
+:root{--azul:#0ea5cd;--claro:#62c7e6;--titulo:#0fbdee;--gris:#9e9e9e;--texto:#111;--fondo:#fff;--linea:#ddd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:17px/1.45 "Source Sans 3",Arial,sans-serif;color:var(--texto);background:var(--fondo)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid #073b4c;outline-offset:2px}
+.ancho{max-width:960px;margin:auto;padding-left:14px;padding-right:14px}
+header{background:var(--azul);color:#fff;padding:24px 0 20px}
+h1,h2{font-family:"Saira Semi Condensed",Arial,sans-serif;font-style:italic;font-weight:800}
+h1{font-size:clamp(42px,12vw,72px);line-height:.95}
+.fecha{margin-top:8px;font-size:15px}
+nav{background:var(--claro);color:#fff;position:sticky;top:0;z-index:2}
+nav .ancho{display:flex;gap:4px}
+nav a{font-size:21px;padding:10px 10px 7px;border-bottom:4px solid transparent}
+nav a.activo{border-color:#fff;font-weight:700}
+main{padding-top:24px;padding-bottom:40px;min-height:60vh}
+h2{color:var(--titulo);font-size:34px;text-transform:uppercase;margin:8px 0 12px}
+h3{font-size:19px;line-height:1.25;margin-top:6px}
+.foto{display:block;width:100%;aspect-ratio:16/9;background:var(--gris) center/cover;border:0}
+.principal{display:block;margin-bottom:30px}
+.principal h3{font-size:25px}
+.rejilla{display:grid;grid-template-columns:1fr 1fr;gap:18px 8px;margin-bottom:30px}
+@media(min-width:720px){.rejilla{grid-template-columns:repeat(3,1fr);gap:24px 14px}}
+.fila{display:grid;grid-template-columns:38% 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--linea);align-items:start}
+.fila h3{margin:0}
+small{display:block;font-size:14px;opacity:.7}
+input{width:100%;font:inherit;padding:10px;border:2px solid var(--claro);margin-bottom:16px}
+video.foto,iframe.foto{background:#000}
+.volver{display:inline-block;color:#06799a;font-weight:700;margin-bottom:10px}
+footer{background:var(--azul);color:#fff;padding:18px 0;font-size:15px}
+label{display:block;font-weight:700}
+label input,textarea{display:block;width:100%;font:inherit;font-weight:400;padding:10px;border:2px solid var(--claro);margin:4px 0 12px}
+button{font:inherit;font-weight:700;background:var(--azul);color:#fff;border:2px solid var(--azul);padding:8px 16px;margin:0 6px 12px 0;cursor:pointer}
+button.suave{background:#fff;color:#06799a}
+button:disabled{opacity:.5}
+.gestion{display:flex;gap:6px;align-items:center;border-top:1px solid var(--linea);padding-top:10px}
+.gestion span{flex:1}
+.gestion button{padding:4px 10px;margin:0 0 10px}
