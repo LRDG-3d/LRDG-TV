@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esAdmin() {
+      return request.auth != null && request.auth.uid == 'PEGA_AQUI_TU_UID';
+    }
+    match /capitulos/{id} {
+      allow read: if resource.data.publicado == true || esAdmin();
+      allow write: if esAdmin();
+    }
+    match /noticias/{id} {
+      allow read: if resource.data.publicado == true || esAdmin();
+      allow write: if esAdmin();
+    }
+    match /privado/{id} {
+      allow read, write: if esAdmin();
+    }
+  }
+}

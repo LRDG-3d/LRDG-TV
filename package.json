@@ -4,6 +4,6 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": { "dev": "vite", "build": "vite build && node scripts/paginas.mjs", "preview": "vite preview" },
-  "dependencies": { "react": "18.3.1", "react-dom": "18.3.1" },
+  "dependencies": { "firebase": "11.10.0", "react": "18.3.1", "react-dom": "18.3.1" },
   "devDependencies": { "vite": "6.3.5", "@vitejs/plugin-react": "4.3.4" }
 }

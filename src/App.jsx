@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Admin from "./Admin.jsx";
+import { leerPublicados } from "./firebase.js";
 import { dia } from "./componentes.jsx";
 import { Inicio, Noticias, Capitulos, Detalle } from "./paginas.jsx";
 
@@ -13,10 +14,7 @@ export default function App() {
   const ultimo = [...capitulos, ...noticias].sort(porFecha)[0];
 
   useEffect(() => {
-    fetch(`./contenido.json?t=${Date.now()}`)
-      .then((r) => r.json())
-      .then(setDatos)
-      .catch(() => console.error("No se pudo cargar contenido.json"));
+    leerPublicados().then(setDatos).catch((e) => console.error("No se pudo leer Firebase", e));
   }, []);
 
   useEffect(() => {
