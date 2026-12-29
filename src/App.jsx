@@ -5,7 +5,11 @@ import { dia } from "./componentes.jsx";
 import { Inicio, Noticias, Capitulos, Detalle } from "./paginas.jsx";
 
 const porFecha = (a, b) => new Date(b.fecha) - new Date(a.fecha);
+// Pon aquí los enlaces de tus redes, por ejemplo ["Facebook", "https://facebook.com/tu-pagina"]
+const REDES = [];
+
 export default function App() {
+  const [menu, setMenu] = useState(false);
   const [ruta, setRuta] = useState(window.location.hash);
 
   const [datos, setDatos] = useState({ capitulos: [], noticias: [] });
@@ -20,6 +24,7 @@ export default function App() {
   useEffect(() => {
     const cambiar = () => {
       setRuta(window.location.hash);
+      setMenu(false);
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", cambiar);
@@ -43,33 +48,40 @@ export default function App() {
   if (seccion === "admin") pagina = <Admin alGuardar={setDatos} />;
 
   const enlace = (destino, texto) => (
-    <a href={`#/${destino}`} className={seccion === destino ? "activo" : ""}>{texto}</a>
+    <a href={`#/${destino}`} className={seccion === destino ? "activo" : ""} onClick={() => setMenu(false)}>{texto}</a>
   );
 
   return (
     <>
-      <header>
+      <header className="cabecera">
         <div className="ancho">
-          <h1>La Rosa<br />de Capítulos</h1>
-          {ultimo && (
-            <p className="fecha">
-              Actualizado el {dia(ultimo.fecha)} a las{" "}
-              {new Date(ultimo.fecha).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}
-            </p>
-          )}
+          <a className="marca" href="#/">La Rosa <span>de Capítulos</span></a>
+          <button className="hamburguesa" onClick={() => setMenu(!menu)} aria-label="Menú" aria-expanded={menu}>{menu ? "✕" : "☰"}</button>
         </div>
+        {menu && (
+          <nav className="menu">
+            {enlace("", "Inicio")}
+            {enlace("noticias", "Noticias")}
+            {enlace("capitulos", "Capítulos")}
+            {ultimo && <small>Actualizado el {dia(ultimo.fecha)} a las {new Date(ultimo.fecha).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}</small>}
+          </nav>
+        )}
       </header>
-      <nav>
-        <div className="ancho">
-          {enlace("", "Inicio")}
-          {enlace("noticias", "Noticias")}
-          {enlace("capitulos", "Capítulos")}
-        </div>
-      </nav>
       <main className="ancho">{pagina}</main>
-      <footer>
-        <div className="ancho">La Rosa de Capítulos. Página hecha por fans, sin relación oficial con la televisora. <a href="./capitulos/">Lista de capítulos</a></div>
+      <footer className="pie">
+        <div className="pie-marca">La Rosa<br />de Capítulos</div>
+        {REDES.length > 0 && <p>Te invitamos a seguirnos en nuestras redes</p>}
+        {REDES.map(([nombre, url]) => <a key={nombre} href={url} target="_blank" rel="noreferrer">{nombre}</a>)}
+        <small>Página hecha por fans, sin relación oficial con la televisora. <a href="./capitulos/">Lista de capítulos</a></small>
       </footer>
+      {capitulos[0] && !id && seccion !== "admin" && (
+        <div className="barra-abajo">
+          <a className="agenda" href="#/capitulos" aria-label="Todos los capítulos">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 6h18v15H3zM3 11h18M8 3v5M16 3v5" /></svg>
+          </a>
+          <a className="ultimo" href={`#/capitulos/${capitulos[0].id}`}>Ver último episodio <span>▶</span></a>
+        </div>
+      )}
     </>
   );
 }
