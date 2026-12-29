@@ -46,3 +46,13 @@ img.foto{object-fit:cover}
 .serie{font-weight:700;margin-top:16px}
 h1.titulo{font:700 28px/1.2 "Source Sans 3",Arial,sans-serif;margin:8px 0 12px}
 .oscuro h2{margin-top:24px}
+.reproductor{border:3px solid var(--azul);background:var(--azul);color:#fff}
+.pantalla{position:relative;aspect-ratio:16/9;background:#000}
+.pantalla>div,.pantalla iframe,.pantalla video,.portada,.portada img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+button.portada{padding:0;margin:0;background:#000}
+.portada span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--azul);border-radius:50%;width:66px;height:66px;line-height:66px;font-size:26px}
+.reproductor input[type=range]{width:100%;margin:6px 0 2px;padding:0;border:0;accent-color:#fff;background:transparent}
+.controles{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 6px 6px;font-size:15px}
+.controles button,.controles select,.controles a{font:600 15px "Source Sans 3",Arial,sans-serif;background:#fff;color:#075e77;border:0;padding:8px 10px;margin:0}
+.reproductor:fullscreen{display:flex;flex-direction:column;justify-content:center}
+.reproductor:fullscreen .pantalla{flex:1;aspect-ratio:auto}

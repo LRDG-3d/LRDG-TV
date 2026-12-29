@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { leer, guardar } from "./github.js";
+import { leer, guardar, subirImagen } from "./github.js";
 import { leerVideo, duracion } from "./video.js";
 
 // Cambia tu contraseña de números aquí
 const PIN = "1234";
 
 const vacio = {
-  capitulos: { titulo: "", temporada: 1, episodio: 1, url: "", duracion: "", texto: "" },
+  capitulos: { titulo: "", temporada: 1, episodio: 1, url: "", imagen: "", duracion: "", texto: "" },
   noticias: { titulo: "", imagen: "", texto: "" },
 };
-const etiquetas = { titulo: "Nombre o título", temporada: "Temporada", episodio: "Número de episodio", url: "URL de YouTube o Internet Archive", duracion: "Duración (automática)", imagen: "URL de la imagen", texto: "Texto" };
+const etiquetas = { titulo: "Nombre o título", temporada: "Temporada", episodio: "Número de episodio", url: "URL de YouTube o Internet Archive", duracion: "Duración (automática)", imagen: "Miniatura o imagen (URL, opcional)", texto: "Descripción" };
 
 export default function Admin({ alGuardar }) {
   const [pin, setPin] = useState("");
@@ -66,6 +66,18 @@ export default function Admin({ alGuardar }) {
     }
   }
 
+  const elegirFoto = (archivo) => archivo && intentar(async () => {
+    setAviso("Subiendo miniatura...");
+    const foto = await createImageBitmap(archivo);
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.min(960, foto.width);
+    lienzo.height = Math.round((foto.height * lienzo.width) / foto.width);
+    lienzo.getContext("2d").drawImage(foto, 0, 0, lienzo.width, lienzo.height);
+    const imagen = await subirImagen(conexion, lienzo.toDataURL("image/jpeg", 0.85).split(",")[1]);
+    setForm((f) => ({ ...f, imagen }));
+    setAviso("Miniatura subida. Pulsa Publicar o Guardar cambios.");
+  });
+
   const enviar = (e) => {
     e.preventDefault();
     if (tipo === "capitulos" && !leerVideo(form.url)) return setAviso("Pon una URL válida de YouTube o Internet Archive.");
@@ -113,6 +125,9 @@ export default function Admin({ alGuardar }) {
             )}
           </label>
         ))}
+        <label>Elegir miniatura del teléfono
+          <input type="file" accept="image/*" onChange={(e) => { elegirFoto(e.target.files[0]); e.target.value = ""; }} />
+        </label>
         <button disabled={ocupado}>{form.id ? "Guardar cambios" : "Publicar"}</button>
         {form.id && <button type="button" className="suave" onClick={() => setForm(nuevo(tipo, repo.datos))}>Cancelar</button>}
         <p role="status">{aviso}</p>

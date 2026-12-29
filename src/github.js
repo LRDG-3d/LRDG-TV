@@ -1,7 +1,7 @@
-const direccion = ({ usuario, repo }) => `https://api.github.com/repos/${usuario}/${repo}/contents/public/contenido.json`;
+const direccion = ({ usuario, repo }, ruta = "public/contenido.json") => `https://api.github.com/repos/${usuario}/${repo}/contents/${ruta}`;
 
-async function pedir(c, opciones = {}) {
-  const r = await fetch(direccion(c) + (opciones.method ? "" : "?ref=main"), {
+async function pedir(c, opciones = {}, ruta) {
+  const r = await fetch(direccion(c, ruta) + (opciones.method ? "" : "?ref=main"), {
     ...opciones,
     cache: "no-store",
     headers: { Authorization: `Bearer ${c.token}`, Accept: "application/vnd.github+json" },
@@ -21,4 +21,10 @@ export async function guardar(c, datos, sha) {
   const content = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
   const r = await pedir(c, { method: "PUT", body: JSON.stringify({ message: "Actualizar contenido", content, sha, branch: "main" }) });
   return r.content.sha;
+}
+
+export async function subirImagen(c, content) {
+  const nombre = `miniaturas/${Date.now()}.jpg`;
+  await pedir(c, { method: "PUT", body: JSON.stringify({ message: "Subir miniatura", content, branch: "main" }) }, `public/${nombre}`);
+  return nombre;
 }

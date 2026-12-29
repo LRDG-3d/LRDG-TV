@@ -35,7 +35,7 @@ const lista = [...capitulos]
     if (usados.has(slug)) slug += `-${Number(c.id)}`;
     usados.add(slug);
     const nombre = `${c.titulo}, temporada ${c.temporada}, episodio ${c.episodio}`;
-    return [{ ...c, video, nombre, url: `${sitio}capitulo/${slug}/` }];
+    return [{ ...c, video: { ...video, miniatura: new URL(c.imagen || video.miniatura, sitio).href }, nombre, url: `${sitio}capitulo/${slug}/` }];
   });
 
 const escribir = (carpeta, texto) => {

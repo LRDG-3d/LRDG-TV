@@ -1,3 +1,4 @@
+import Reproductor from "./Reproductor.jsx";
 import { leerVideo } from "./video.js";
 import { useState } from "react";
 import { Foto, Info, Rejilla, ListaNoticias, ListaEpisodios, dia, Principal } from "./componentes.jsx";
@@ -40,11 +41,15 @@ export function Capitulos({ capitulos }) {
 
 export function Detalle({ item, volver, nombre, otros }) {
   if (!item) return <p>No se encontró. <a href={volver}>Volver a {nombre}</a></p>;
+  const orden = [...(otros || [])].sort((a, b) => a.temporada - b.temporada || a.episodio - b.episodio);
+  const siguiente = orden[orden.findIndex((c) => c.id === item.id) + 1];
+  const orden = [...(otros || [])].sort((a, b) => a.temporada - b.temporada || a.episodio - b.episodio);
+  const sig = otros && orden[orden.findIndex((c) => c.id === item.id) + 1];
   return (
     <article className={otros ? "oscuro" : undefined}>
       <a className="volver" href={volver}>Volver a {nombre}</a>
       {leerVideo(item.url) ? (
-        <iframe className="foto" src={leerVideo(item.url).embed} title={item.titulo} allowFullScreen />
+        <Reproductor key={item.id} item={item} siguiente={sig && `#/capitulos/${sig.id}`} />
       ) : (
         <Foto item={item} />
       )}
@@ -52,7 +57,8 @@ export function Detalle({ item, volver, nombre, otros }) {
         <>
           <p className="serie">La Rosa de Capítulos</p>
           <h1 className="titulo">{item.titulo}</h1>
-          <p>{item.texto}</p>
+          <h3>Descripción</h3>
+          <p className="descripcion">{item.texto || "Este episodio todavía no tiene descripción."}</p>
           <small>Temporada {item.temporada}, episodio {item.episodio}. Publicado el {dia(item.fecha)}.</small>
           <h2>Más capítulos</h2>
           <ListaEpisodios lista={otros.filter((c) => c.id !== item.id).slice(0, 6)} />

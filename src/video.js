@@ -12,7 +12,7 @@ const reloj = (s) => {
   return h ? `${h}:${dos(m)}:${dos(s % 60)}` : `${m}:${dos(s % 60)}`;
 };
 
-function apiYouTube() {
+export function apiYouTube() {
   if (window.YT?.Player) return Promise.resolve();
   return new Promise((ok, error) => {
     window.onYouTubeIframeAPIReady = ok;
@@ -58,4 +58,11 @@ export async function duracion(video) {
   const archivo = datos.files.find((f) => f.length && (video.archivo ? f.name === video.archivo : /\.(mp4|mkv|avi|ogv|webm|mov)$/i.test(f.name)));
   const largo = String(archivo.length);
   return reloj(largo.includes(":") ? largo.split(":").reduce((t, n) => t * 60 + Number(n), 0) : Number(largo));
+}
+
+export async function mp4Archive(video) {
+  const datos = await (await fetch(`https://archive.org/metadata/${video.id}`)).json();
+  const mp4 = datos.files.filter((f) => /\.mp4$/i.test(f.name));
+  const archivo = mp4.find((f) => f.name === video.archivo) || mp4[0];
+  return `https://archive.org/download/${video.id}/${archivo.name.split("/").map(encodeURIComponent).join("/")}`;
 }
