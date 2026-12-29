@@ -38,7 +38,7 @@ export default function App() {
       : <Noticias noticias={noticias} />;
   } else if (seccion === "capitulos") {
     pagina = id
-      ? <Detalle item={buscar(capitulos)} volver="#/capitulos" nombre="capítulos" />
+      ? <Detalle item={buscar(capitulos)} otros={capitulos} volver="#/capitulos" nombre="capítulos" />
       : <Capitulos capitulos={capitulos} />;
   }
 

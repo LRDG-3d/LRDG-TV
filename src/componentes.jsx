@@ -51,3 +51,20 @@ export function Principal({ noticia }) {
     </a>
   );
 }
+
+export function ListaEpisodios({ lista }) {
+  if (!lista.length) return <p>Todavía no hay capítulos.</p>;
+  return lista.map((c) => (
+    <a className="episodio" key={c.id} href={`#/capitulos/${c.id}`}>
+      <div className="miniatura">
+        <Foto item={c} />
+        <span className="play" />
+        {c.duracion && <span className="tiempo">{c.duracion} min</span>}
+      </div>
+      <div className="datos">
+        <h3>{c.titulo}</h3>
+        <small>Temporada {c.temporada}, episodio {c.episodio}</small>
+      </div>
+    </a>
+  ));
+}
