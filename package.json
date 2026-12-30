@@ -1,9 +1,8 @@
 {
-  "name": "la-rosa-de-capitulos",
+  "name": "lrdg-tv",
   "private": true,
-  "version": "1.0.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build && node scripts/paginas.mjs", "preview": "vite preview" },
-  "dependencies": { "firebase": "11.10.0", "react": "18.3.1", "react-dom": "18.3.1" },
-  "devDependencies": { "vite": "6.3.5", "@vitejs/plugin-react": "4.3.4" }
+  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
+  "dependencies": { "firebase": "^10.14.1", "react": "^18.3.1", "react-dom": "^18.3.1" },
+  "devDependencies": { "@vitejs/plugin-react": "^4.3.4", "vite": "^5.4.11" }
 }

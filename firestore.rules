@@ -1,19 +1,20 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function esAdmin() {
-      return request.auth != null && request.auth.uid == 'PEGA_AQUI_TU_UID';
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
-    match /capitulos/{id} {
-      allow read: if resource.data.publicado == true || esAdmin();
-      allow write: if esAdmin();
+    // Los admins se crean solo desde la consola de Firebase.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
     }
-    match /noticias/{id} {
-      allow read: if resource.data.publicado == true || esAdmin();
-      allow write: if esAdmin();
-    }
-    match /privado/{id} {
-      allow read, write: if esAdmin();
+    match /seasons/{id}  { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /episodes/{id} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow write: if isAdmin();
     }
   }
 }
