@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-import { createRoot } from "react-dom/client";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
 import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { app, db, Thumb, useList, useSettings } from "./common.jsx";
-import "./styles.css";
 
 const auth = getAuth(app), storage = getStorage(app);
 const values = form => Object.fromEntries(new FormData(form));
@@ -60,7 +58,7 @@ function Panel({ say }) {
     setBusy(true); say("Guardando…");
     await run(async () => {
       const data = {
-        ...v, title: v.title.trim(), number: Number(v.number),
+        ...v, recommended: v.recommended === "on", title: v.title.trim(), number: Number(v.number),
         published: publish || !!old?.published,
         order: old && old.seasonId === v.seasonId ? old.order : nextOrder(episodes),
         thumbPath: old?.thumbPath || "", thumbUrl: old?.thumbUrl || ""
@@ -107,6 +105,7 @@ function Panel({ say }) {
       <label>URL de descarga ZIP (https) <input name="zipUrl" type="url" pattern="https://.*" required defaultValue={e.zipUrl} /></label>
       <label>Descripción <textarea name="description" rows="4" required defaultValue={e.description} /></label>
       <label>Fecha de estreno <input name="date" type="date" required defaultValue={e.date} /></label>
+      <label className="check"><input name="recommended" type="checkbox" defaultChecked={e.recommended} /> Mostrar en Recomendaciones</label>
       <label>Miniatura (máx. 5 MB) <input name="file" type="file" accept="image/*"
         onChange={ev => setPreview(ev.target.files[0] ? URL.createObjectURL(ev.target.files[0]) : "")} /></label>
       {(preview || e.thumbUrl) && <img id="preview" src={preview || e.thumbUrl} alt="Vista previa" />}
@@ -140,13 +139,13 @@ function Panel({ say }) {
       <label>Texto de bienvenida <textarea name="heroText" defaultValue={cfg.heroText} /></label>
       <label>Texto del botón de descarga <input name="buttonText" placeholder="DESCARGAR ZIP" defaultValue={cfg.buttonText} /></label>
       <label>Pie de página <input name="footer" defaultValue={cfg.footer} /></label>
-      <label>Color principal <input name="accent" type="color" defaultValue={cfg.accent || "#ffb627"} /></label>
+      <label>Color principal <input name="accent" type="color" defaultValue={cfg.accent || "#ff4fa3"} /></label>
       <button className="btn">Guardar configuración</button>
     </form>
   </>;
 }
 
-function Admin() {
+export default function Admin() {
   const [state, setState] = useState({ loading: true });
   const [msg, say] = useState("");
   useEffect(() => onAuthStateChanged(auth, async user => {
@@ -168,7 +167,7 @@ function Admin() {
   }
 
   return <>
-    <header><a href="./index.html" className="brand">LRDG-TV</a>
+    <header><a href="#inicio" className="brand">LRDG-TV</a>
       {state.user && <button onClick={() => { signOut(auth); say(""); }}>Cerrar sesión</button>}</header>
     <main>
       <p id="msg" role="status">{msg}</p>
@@ -182,4 +181,3 @@ function Admin() {
     </main>
   </>;
 }
-createRoot(document.getElementById("root")).render(<Admin />);

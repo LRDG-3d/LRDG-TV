@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { collection, doc, query, where } from "firebase/firestore";
 import { db, fecha, Thumb, useList, useSettings } from "./common.jsx";
 import "./styles.css";
+
+const Admin = lazy(() => import("./admin.jsx"));
 
 const read = k => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
 const icons = {
@@ -16,6 +18,26 @@ const Card = ({ e }) => (
     <div className="shot"><Thumb url={e.thumbUrl} /></div>
     <h3>{e.title}</h3><p>Episodio {e.number}<br />{fecha(e.date)}</p>
   </a>
+);
+
+// Semana (de lunes a domingo) como semilla: misma selección para todos
+function weekly(list) {
+  let seed = Math.floor((Date.now() / 864e5 + 3) / 7);
+  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  rand(); rand(); rand(); // separa semanas consecutivas
+  const a = [...list].sort((x, y) => x.id.localeCompare(y.id));
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, 6);
+}
+
+const Row = ({ title, empty, children }) => (
+  <section>
+    <h2>{title}</h2>
+    {children.length ? <div className="carousel">{children}</div> : <p className="empty">{empty}</p>}
+  </section>
 );
 
 function App() {
@@ -48,7 +70,7 @@ function App() {
       <h1>Configuración</h1>
       {[["compact", "Miniaturas compactas"], ["calm", "Reducir animaciones"]].map(([k, t]) =>
         <label className="check" key={k}><input type="checkbox" checked={prefs[k]} onChange={ev => setPrefs({ ...prefs, [k]: ev.target.checked })} /> {t}</label>)}
-      <p><a href="./admin.html">Entrar al panel ADMIN</a></p>
+      <p><a href="#/admin">Entrar al panel ADMIN</a></p>
     </>;
     if (error) return <p className="empty">No se pudo cargar el contenido. Recarga la página.</p>;
     if (!seasons || !episodes) return <p className="empty">Cargando…</p>;
@@ -67,6 +89,14 @@ function App() {
         </div>
       </article>;
     }
+    if (page === "temporada") {
+      const s = seasons.find(x => x.id === id);
+      if (!s) return <p className="empty">Temporada no disponible.</p>;
+      return <>
+        <h1>Temporada {s.number}: {s.name}</h1>
+        <div className="grid">{episodes.filter(e => e.seasonId === id).map(e => <Card key={e.id} e={e} />)}</div>
+      </>;
+    }
     if (page === "buscar") {
       const found = episodes.filter(e => seasons.some(s => s.id === e.seasonId)
         && e.title.toLowerCase().includes(q.text.trim().toLowerCase())
@@ -84,13 +114,23 @@ function App() {
         {!found.length && <p className="empty">No hay episodios con esos datos.</p>}
       </>;
     }
+    const live = episodes.filter(e => seasons.some(s => s.id === e.seasonId));
     return <>
       <section className="hero"><h1>{cfg.heroTitle || "Todos los episodios"}</h1><p>{cfg.heroText}</p></section>
-      {seasons.map(s => <section key={s.id}>
-        <h2>Temporada {s.number}: {s.name}</h2>
-        <div className="grid">{episodes.filter(e => e.seasonId === s.id).map(e => <Card key={e.id} e={e} />)}</div>
-      </section>)}
-      {!seasons.length && <p className="empty">Pronto habrá temporadas aquí.</p>}
+      <Row title="Nuevos Episodios" empty="Aún no hay episodios.">
+        {[...live].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 12).map(e => <Card key={e.id} e={e} />)}
+      </Row>
+      <Row title="Temporadas" empty="Pronto habrá temporadas.">
+        {seasons.map(s => <a className="card" key={s.id} href={"#temporada/" + s.id}>
+          <div className="shot"><Thumb url={live.find(e => e.seasonId === s.id && e.thumbUrl)?.thumbUrl} /></div>
+          <h3>{s.name}</h3><p>Temporada {s.number}</p></a>)}
+      </Row>
+      <Row title="Episodios de la Semana" empty="Aún no hay episodios.">
+        {weekly(live).map(e => <Card key={e.id} e={e} />)}
+      </Row>
+      <Row title="Recomendaciones" empty="Todavía no hay recomendaciones.">
+        {live.filter(e => e.recommended).map(e => <Card key={e.id} e={e} />)}
+      </Row>
       <footer>{cfg.footer}</footer>
     </>;
   }
@@ -102,4 +142,13 @@ function App() {
       <a key={k} href={"#" + k} aria-label={k}><svg viewBox="0 0 24 24">{i}</svg></a>)}</nav>
   </>;
 }
-createRoot(document.getElementById("root")).render(<App />);
+function Root() {
+  const [admin, setAdmin] = useState(location.hash.startsWith("#/admin"));
+  useEffect(() => {
+    const go = () => setAdmin(location.hash.startsWith("#/admin"));
+    addEventListener("hashchange", go);
+    return () => removeEventListener("hashchange", go);
+  }, []);
+  return admin ? <Suspense fallback={<main>Cargando…</main>}><Admin /></Suspense> : <App />;
+}
+createRoot(document.getElementById("root")).render(<Root />);

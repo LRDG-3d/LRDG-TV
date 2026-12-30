@@ -17,7 +17,7 @@
 1. Sube todo el contenido de esta carpeta a la raíz de LRDG-3d/LRDG-TV (rama `main`), incluida `.github/workflows/deploy.yml`.
 2. Settings > Pages > Source: **GitHub Actions**.
 3. Pestaña Actions: espera a que termine en verde.
-Web: https://lrdg-3d.github.io/LRDG-TV/  (panel: /admin.html)
+Web: https://lrdg-3d.github.io/LRDG-TV/  (panel: /#/admin)
 
 ## Reglas
 Pega `firestore.rules` y `storage.rules` en la consola de Firebase.
