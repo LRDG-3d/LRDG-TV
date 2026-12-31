@@ -15,7 +15,7 @@ async function compress(file, width) {
   c.height = Math.round(img.height * scale);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   const url = c.toDataURL("image/jpeg", 0.7);
-  if (url.length > 300000) throw new Error("La imagen sigue siendo demasiado grande");
+  if (url.length > 600000) throw new Error("La imagen sigue siendo demasiado grande");
   return url;
 }
 
@@ -55,7 +55,7 @@ function Panel({ say }) {
     await run(async () => {
       const data = { name: v.name.trim(), number: Number(v.number), description: v.description.trim() };
       if (!old) data.order = nextOrder(seasons);
-      if (file.size) data.thumbUrl = await compress(file, 800);
+      if (file.size) data.thumbUrl = await compress(file, 1080);
       await setDoc(target, data, { merge: true });
       setSeason(p => ({ key: p.key + 1 }));
     }, "Temporada guardada.");
@@ -76,7 +76,7 @@ function Panel({ say }) {
         order: old && old.seasonId === v.seasonId ? old.order : nextOrder(episodes),
         thumbUrl: old?.thumbUrl || ""
       };
-      if (file.size) data.thumbUrl = await compress(file, 480);
+      if (file.size) data.thumbUrl = await compress(file, 800);
       await setDoc(target, data);
       clearEp();
       say(data.published ? "Episodio publicado." : "Borrador guardado.");
