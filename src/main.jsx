@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { collection, doc, query, where } from "firebase/firestore";
-import { db, fecha, Thumb, useList, useSettings } from "./common.jsx";
+import { db, Thumb, useList, useSettings } from "./common.jsx";
 import "./styles.css";
 
 const Admin = lazy(() => import("./admin.jsx"));
@@ -16,13 +16,13 @@ const icons = {
 const Card = ({ e }) => (
   <a className="card" href={"#ep/" + e.id}>
     <div className="shot"><Thumb url={e.thumbUrl} /></div>
-    <h3>{e.title}</h3><p>Episodio {e.number}<br />{fecha(e.date)}</p>
+    <h3>{e.title}</h3><p>Episodio {e.number}</p>
   </a>
 );
 
-// Semana (de lunes a domingo) como semilla: misma selección para todos
-function weekly(list) {
-  let seed = Math.floor((Date.now() / 864e5 + 3) / 7);
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+const added = e => e.createdAt || Date.parse(e.date) || 0;
+function pick(list, seed) {
   const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   rand(); rand(); rand(); // separa semanas consecutivas
   const a = [...list].sort((x, y) => x.id.localeCompare(y.id));
@@ -83,7 +83,6 @@ function App() {
         <div>
           <h1>{e.title}</h1>
           <p className="muted">{s.name} (temporada {s.number}), episodio {e.number}</p>
-          <p className="muted">Estreno: {fecha(e.date)}</p>
           <p className="desc">{e.description}</p>
           {/^https:\/\//i.test(e.zipUrl) && <a className="btn" href={e.zipUrl} target="_blank" rel="noopener noreferrer">{cfg.buttonText || "DESCARGAR ZIP"}</a>}
         </div>
@@ -118,7 +117,7 @@ function App() {
     return <>
       <section className="hero"><h1>{cfg.heroTitle || "Todos los episodios"}</h1><p>{cfg.heroText}</p></section>
       <Row title="Nuevos Episodios" empty="Aún no hay episodios.">
-        {[...live].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 12).map(e => <Card key={e.id} e={e} />)}
+        {[...live].sort((x, y) => added(y) - added(x)).slice(0, 12).map(e => <Card key={e.id} e={e} />)}
       </Row>
       <Row title="Temporadas" empty="Pronto habrá temporadas.">
         {seasons.map(s => <a className="card" key={s.id} href={"#temporada/" + s.id}>
@@ -126,10 +125,10 @@ function App() {
           <h3>{s.name}</h3><p>Temporada {s.number}</p></a>)}
       </Row>
       <Row title="Episodios de la Semana" empty="Aún no hay episodios.">
-        {weekly(live).map(e => <Card key={e.id} e={e} />)}
+        {pick(live, Math.floor((today() + 3) / 7)).map(e => <Card key={e.id} e={e} />)}
       </Row>
       <Row title="Recomendaciones" empty="Todavía no hay recomendaciones.">
-        {live.filter(e => e.recommended).map(e => <Card key={e.id} e={e} />)}
+        {pick(live, today()).map(e => <Card key={e.id} e={e} />)}
       </Row>
       <footer>{cfg.footer}</footer>
     </>;

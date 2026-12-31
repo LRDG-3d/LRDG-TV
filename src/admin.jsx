@@ -18,6 +18,7 @@ function Panel({ say }) {
   const cfg = useSettings(doc(db, "settings", "general"));
   const [season, setSeason] = useState({ key: 0 });
   const [ep, setEp] = useState({ key: 0 });
+  const [lastSeason, setLastSeason] = useState(() => { try { return localStorage.getItem("season") || ""; } catch { return ""; } });
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
   if (!seasons || !episodes) return <p>Cargando…</p>;
@@ -58,7 +59,7 @@ function Panel({ say }) {
     setBusy(true); say("Guardando…");
     await run(async () => {
       const data = {
-        ...v, recommended: v.recommended === "on", title: v.title.trim(), number: Number(v.number),
+        ...v, createdAt: old ? old.createdAt || Date.parse(old.date) || 0 : Date.now(), title: v.title.trim(), number: Number(v.number),
         published: publish || !!old?.published,
         order: old && old.seasonId === v.seasonId ? old.order : nextOrder(episodes),
         thumbPath: old?.thumbPath || "", thumbUrl: old?.thumbUrl || ""
@@ -97,15 +98,14 @@ function Panel({ say }) {
 
     <form key={"e" + ep.key} onSubmit={saveEpisode}>
       <h2>{ep.data ? "Editar episodio" : "Nuevo episodio"}</h2>
-      <label>Temporada <select name="seasonId" required defaultValue={e.seasonId || ""}>
+      <label>Temporada <select name="seasonId" required defaultValue={e.seasonId || lastSeason}
+        onChange={ev => { setLastSeason(ev.target.value); try { localStorage.setItem("season", ev.target.value); } catch {} }}>
         <option value="">Seleccionar temporada</option>
         {seasons.map(x => <option key={x.id} value={x.id}>{x.number}: {x.name}</option>)}</select></label>
       <label>Título del capítulo <input name="title" required maxLength="150" defaultValue={e.title} /></label>
       <label>Número de episodio <input name="number" type="number" min="0" required defaultValue={e.number} /></label>
       <label>URL de descarga ZIP (https) <input name="zipUrl" type="url" pattern="https://.*" required defaultValue={e.zipUrl} /></label>
       <label>Descripción <textarea name="description" rows="4" required defaultValue={e.description} /></label>
-      <label>Fecha de estreno <input name="date" type="date" required defaultValue={e.date} /></label>
-      <label className="check"><input name="recommended" type="checkbox" defaultChecked={e.recommended} /> Mostrar en Recomendaciones</label>
       <label>Miniatura (máx. 5 MB) <input name="file" type="file" accept="image/*"
         onChange={ev => setPreview(ev.target.files[0] ? URL.createObjectURL(ev.target.files[0]) : "")} /></label>
       {(preview || e.thumbUrl) && <img id="preview" src={preview || e.thumbUrl} alt="Vista previa" />}
