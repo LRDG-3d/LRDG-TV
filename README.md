@@ -2,10 +2,9 @@
 
 ## Configurar Firebase
 1. En https://console.firebase.google.com crea un proyecto.
-2. Activa el plan **Blaze** (pago por uso). Cloud Storage lo exige; tiene cuota sin coste según la región. Crea una alerta de presupuesto.
+2. No hace falta Storage ni plan Blaze: las imágenes se comprimen y se guardan en Firestore.
 3. **Authentication** > Método de acceso > activa *Correo/contraseña*. En Usuarios, agrega tu cuenta.
 4. **Firestore Database** > Crear base de datos (modo producción, base `(default)`).
-5. **Storage** > Comenzar.
 6. En Firestore crea la colección `admins` con un documento cuyo **ID sea el UID** de tu usuario (cópialo de Authentication). Añade un campo, por ejemplo `role: "admin"`.
 7. Configuración del proyecto > Tus apps > Web (`</>`). Copia la configuración en `src/firebase-config.js`.
 
@@ -20,4 +19,4 @@
 Web: https://lrdg-3d.github.io/LRDG-TV/  (panel: /#/admin)
 
 ## Reglas
-Pega `firestore.rules` y `storage.rules` en la consola de Firebase.
+Pega `firestore.rules` en la consola de Firebase.

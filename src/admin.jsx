@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
 import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from "firebase/firestore";
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { app, db, Thumb, useList, useSettings } from "./common.jsx";
 
-const auth = getAuth(app), storage = getStorage(app);
+const auth = getAuth(app);
 const values = form => Object.fromEntries(new FormData(form));
 const nextOrder = l => Math.max(0, ...l.map(x => x.order ?? 0)) + 1;
-const removeFile = async path => {
-  if (path) await deleteObject(ref(storage, path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
-};
+// Reduce la imagen y la devuelve como texto para guardarla en Firestore
+async function compress(file, width) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, width / img.width, width / img.height);
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.7);
+  if (url.length > 300000) throw new Error("La imagen sigue siendo demasiado grande");
+  return url;
+}
 
 function Panel({ say }) {
   const oops = e => { console.error(e); say("No se pudo completar: " + (e.code || e.message)); };
@@ -42,20 +50,13 @@ function Panel({ say }) {
   async function saveSeason(ev) {
     ev.preventDefault();
     const v = values(ev.target), old = season.data, file = v.file;
-    if (file.size && (!file.type.startsWith("image/") || file.size >= 5 * 1024 * 1024)) return say("Elige una imagen de menos de 5 MB.");
     const target = old ? doc(db, "seasons", old.id) : doc(collection(db, "seasons"));
     setBusy(true); say("Guardando…");
     await run(async () => {
       const data = { name: v.name.trim(), number: Number(v.number), description: v.description.trim() };
       if (!old) data.order = nextOrder(seasons);
-      if (file.size) {
-        data.thumbPath = `thumbnails/season-${target.id}/${Date.now()}`;
-        const r = ref(storage, data.thumbPath);
-        await uploadBytes(r, file, { contentType: file.type });
-        data.thumbUrl = await getDownloadURL(r);
-      }
+      if (file.size) data.thumbUrl = await compress(file, 800);
       await setDoc(target, data, { merge: true });
-      if (file.size) await removeFile(old?.thumbPath);
       setSeason(p => ({ key: p.key + 1 }));
     }, "Temporada guardada.");
     setBusy(false);
@@ -65,7 +66,6 @@ function Panel({ say }) {
     ev.preventDefault();
     const publish = ev.nativeEvent.submitter?.value === "publish";
     const { file, ...v } = values(ev.target);
-    if (file.size && (!file.type.startsWith("image/") || file.size >= 5 * 1024 * 1024)) return say("Elige una imagen de menos de 5 MB.");
     const old = episodes.find(x => x.id === ep.data?.id);
     const target = old ? doc(db, "episodes", old.id) : doc(collection(db, "episodes"));
     setBusy(true); say("Guardando…");
@@ -74,16 +74,10 @@ function Panel({ say }) {
         ...v, createdAt: old ? old.createdAt || Date.parse(old.date) || 0 : Date.now(), title: v.title.trim(), number: Number(v.number),
         published: publish || !!old?.published,
         order: old && old.seasonId === v.seasonId ? old.order : nextOrder(episodes),
-        thumbPath: old?.thumbPath || "", thumbUrl: old?.thumbUrl || ""
+        thumbUrl: old?.thumbUrl || ""
       };
-      if (file.size) {
-        data.thumbPath = `thumbnails/${target.id}/${Date.now()}`;
-        const r = ref(storage, data.thumbPath);
-        await uploadBytes(r, file, { contentType: file.type });
-        data.thumbUrl = await getDownloadURL(r);
-      }
+      if (file.size) data.thumbUrl = await compress(file, 480);
       await setDoc(target, data);
-      if (file.size) await removeFile(old?.thumbPath);
       clearEp();
       say(data.published ? "Episodio publicado." : "Borrador guardado.");
     });
@@ -97,7 +91,7 @@ function Panel({ say }) {
       <label>Nombre <input name="name" required maxLength="80" defaultValue={s.name} /></label>
       <label>Número <input name="number" type="number" min="0" required defaultValue={s.number} /></label>
       <label>Descripción <textarea name="description" rows="3" defaultValue={s.description} /></label>
-      <label>Portada de la temporada (máx. 5 MB) <input name="file" type="file" accept="image/*" /></label>
+      <label>Portada de la temporada <input name="file" type="file" accept="image/*" /></label>
       {s.thumbUrl && <img src={s.thumbUrl} alt="Portada actual" width="240" />}
       <div className="row"><button className="btn" disabled={busy}>Guardar temporada</button>
         <button type="button" onClick={() => setSeason(p => ({ key: p.key + 1 }))}>Limpiar</button></div>
@@ -107,7 +101,7 @@ function Panel({ say }) {
       <button onClick={() => setSeason(p => ({ key: p.key + 1, data: x }))}>Editar</button>
       <button onClick={() => {
         if (episodes.some(y => y.seasonId === x.id)) return say("Primero elimina o mueve sus episodios.");
-        if (confirm(`¿Eliminar "${x.name}"?`)) run(async () => { await deleteDoc(doc(db, "seasons", x.id)); await removeFile(x.thumbPath); }, "Temporada eliminada.");
+        if (confirm(`¿Eliminar "${x.name}"?`)) run(async () => { await deleteDoc(doc(db, "seasons", x.id)); }, "Temporada eliminada.");
       }}>Eliminar</button>
     </div></li>)}</ul>
 
@@ -121,7 +115,7 @@ function Panel({ say }) {
       <label>Número de episodio <input name="number" type="number" min="0" required defaultValue={e.number} /></label>
       <label>URL de descarga ZIP (https) <input name="zipUrl" type="url" pattern="https://.*" required defaultValue={e.zipUrl} /></label>
       <label>Descripción <textarea name="description" rows="4" required defaultValue={e.description} /></label>
-      <label>Miniatura (máx. 5 MB) <input name="file" type="file" accept="image/*"
+      <label>Miniatura <input name="file" type="file" accept="image/*"
         onChange={ev => setPreview(ev.target.files[0] ? URL.createObjectURL(ev.target.files[0]) : "")} /></label>
       {(preview || e.thumbUrl) && <img id="preview" src={preview || e.thumbUrl} alt="Vista previa" />}
       <div className="row">
@@ -141,7 +135,6 @@ function Panel({ say }) {
           <button onClick={() => { setPreview(""); setEp(p => ({ key: p.key + 1, data: x })); }}>Editar</button>
           <button disabled={busy} onClick={() => confirm(`¿Eliminar "${x.title}"?`) && run(async () => {
             await deleteDoc(doc(db, "episodes", x.id));
-            await removeFile(x.thumbPath);
             if (ep.data?.id === x.id) clearEp();
           }, "Episodio eliminado.")}>Eliminar</button>
         </div>
