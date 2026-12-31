@@ -39,14 +39,26 @@ function Panel({ say }) {
     <button onClick={() => move(col, list, i, 1)}>Bajar</button>
   </>;
 
-  function saveSeason(ev) {
+  async function saveSeason(ev) {
     ev.preventDefault();
-    const v = values(ev.target), data = { name: v.name.trim(), number: Number(v.number) };
-    run(async () => {
-      if (season.data) await updateDoc(doc(db, "seasons", season.data.id), data);
-      else await setDoc(doc(collection(db, "seasons")), { ...data, order: nextOrder(seasons) });
+    const v = values(ev.target), old = season.data, file = v.file;
+    if (file.size && (!file.type.startsWith("image/") || file.size >= 5 * 1024 * 1024)) return say("Elige una imagen de menos de 5 MB.");
+    const target = old ? doc(db, "seasons", old.id) : doc(collection(db, "seasons"));
+    setBusy(true); say("Guardando…");
+    await run(async () => {
+      const data = { name: v.name.trim(), number: Number(v.number), description: v.description.trim() };
+      if (!old) data.order = nextOrder(seasons);
+      if (file.size) {
+        data.thumbPath = `thumbnails/season-${target.id}/${Date.now()}`;
+        const r = ref(storage, data.thumbPath);
+        await uploadBytes(r, file, { contentType: file.type });
+        data.thumbUrl = await getDownloadURL(r);
+      }
+      await setDoc(target, data, { merge: true });
+      if (file.size) await removeFile(old?.thumbPath);
       setSeason(p => ({ key: p.key + 1 }));
     }, "Temporada guardada.");
+    setBusy(false);
   }
 
   async function saveEpisode(ev) {
@@ -84,7 +96,10 @@ function Panel({ say }) {
       <h2>{season.data ? "Editar temporada" : "Nueva temporada"}</h2>
       <label>Nombre <input name="name" required maxLength="80" defaultValue={s.name} /></label>
       <label>Número <input name="number" type="number" min="0" required defaultValue={s.number} /></label>
-      <div className="row"><button className="btn">Guardar temporada</button>
+      <label>Descripción <textarea name="description" rows="3" defaultValue={s.description} /></label>
+      <label>Portada de la temporada (máx. 5 MB) <input name="file" type="file" accept="image/*" /></label>
+      {s.thumbUrl && <img src={s.thumbUrl} alt="Portada actual" width="240" />}
+      <div className="row"><button className="btn" disabled={busy}>Guardar temporada</button>
         <button type="button" onClick={() => setSeason(p => ({ key: p.key + 1 }))}>Limpiar</button></div>
     </form>
     <ul>{seasons.map((x, i) => <li key={x.id}><b>Temporada {x.number}: {x.name}</b><div className="row">
@@ -92,7 +107,7 @@ function Panel({ say }) {
       <button onClick={() => setSeason(p => ({ key: p.key + 1, data: x }))}>Editar</button>
       <button onClick={() => {
         if (episodes.some(y => y.seasonId === x.id)) return say("Primero elimina o mueve sus episodios.");
-        if (confirm(`¿Eliminar "${x.name}"?`)) run(() => deleteDoc(doc(db, "seasons", x.id)), "Temporada eliminada.");
+        if (confirm(`¿Eliminar "${x.name}"?`)) run(async () => { await deleteDoc(doc(db, "seasons", x.id)); await removeFile(x.thumbPath); }, "Temporada eliminada.");
       }}>Eliminar</button>
     </div></li>)}</ul>
 

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { collection, doc, query, where } from "firebase/firestore";
 import { db, Thumb, useList, useSettings } from "./common.jsx";
+import { SeasonView, EpisodeView } from "./detail.jsx";
 import "./styles.css";
 
 const Admin = lazy(() => import("./admin.jsx"));
@@ -78,23 +79,12 @@ function App() {
     if (page === "ep") {
       const e = episodes.find(x => x.id === id), s = seasons.find(x => x.id === e?.seasonId);
       if (!s) return <p className="empty">Este episodio no está disponible.</p>;
-      return <article className="detail">
-        <div className="shot"><Thumb url={e.thumbUrl} /></div>
-        <div>
-          <h1>{e.title}</h1>
-          <p className="muted">{s.name} (temporada {s.number}), episodio {e.number}</p>
-          <p className="desc">{e.description}</p>
-          {/^https:\/\//i.test(e.zipUrl) && <a className="btn" href={e.zipUrl} target="_blank" rel="noopener noreferrer">{cfg.buttonText || "DESCARGAR ZIP"}</a>}
-        </div>
-      </article>;
+      return <EpisodeView key={e.id} episode={e} season={s} episodes={episodes} buttonText={cfg.buttonText} />;
     }
     if (page === "temporada") {
       const s = seasons.find(x => x.id === id);
       if (!s) return <p className="empty">Temporada no disponible.</p>;
-      return <>
-        <h1>Temporada {s.number}: {s.name}</h1>
-        <div className="grid">{episodes.filter(e => e.seasonId === id).map(e => <Card key={e.id} e={e} />)}</div>
-      </>;
+      return <SeasonView season={s} seasons={seasons} episodes={episodes} />;
     }
     if (page === "buscar") {
       const found = episodes.filter(e => seasons.some(s => s.id === e.seasonId)
@@ -121,7 +111,7 @@ function App() {
       </Row>
       <Row title="Temporadas" empty="Pronto habrá temporadas.">
         {seasons.map(s => <a className="card" key={s.id} href={"#temporada/" + s.id}>
-          <div className="shot"><Thumb url={live.find(e => e.seasonId === s.id && e.thumbUrl)?.thumbUrl} /></div>
+          <div className="shot"><Thumb url={s.thumbUrl || live.find(e => e.seasonId === s.id && e.thumbUrl)?.thumbUrl} /></div>
           <h3>{s.name}</h3><p>Temporada {s.number}</p></a>)}
       </Row>
       <Row title="Episodios de la Semana" empty="Aún no hay episodios.">
