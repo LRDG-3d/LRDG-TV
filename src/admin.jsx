@@ -114,7 +114,7 @@ function Panel({ say }) {
       <label>Título del capítulo <input name="title" required maxLength="150" defaultValue={e.title} /></label>
       <label>Número de episodio <input name="number" type="number" min="0" required defaultValue={e.number} /></label>
       <label>URL de descarga ZIP (https) <input name="zipUrl" type="url" pattern="https://.*" required defaultValue={e.zipUrl} /></label>
-      <label>Descripción <textarea name="description" rows="4" required defaultValue={e.description} /></label>
+      <label>Descripción (opcional) <textarea name="description" rows="4" defaultValue={e.description} /></label>
       <label>Miniatura <input name="file" type="file" accept="image/*"
         onChange={ev => setPreview(ev.target.files[0] ? URL.createObjectURL(ev.target.files[0]) : "")} /></label>
       {(preview || e.thumbUrl) && <img id="preview" src={preview || e.thumbUrl} alt="Vista previa" />}

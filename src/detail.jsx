@@ -69,7 +69,7 @@ export function EpisodeView({ episode: e, season, episodes, buttonText }) {
         <button onClick={share}><i>↗</i>Compartir</button>
       </div>
       <p role="status">{msg}</p>
-      <p className="desc">{e.description}</p>
+      {e.description && <p className="desc">{e.description}</p>}
     </Hero>
   );
 }
