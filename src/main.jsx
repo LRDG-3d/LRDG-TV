@@ -16,7 +16,7 @@ const icons = {
 
 const Card = ({ e }) => (
   <a className="card" href={"#ep/" + e.id}>
-    <div className="shot"><Thumb url={e.thumbUrl} /></div>
+    <div className="shot"><Thumb url={e.thumbUrl} number={e.number} title={e.title} /></div>
     <h3>{e.title}</h3><p>Episodio {e.number}</p>
   </a>
 );

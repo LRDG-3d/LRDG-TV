@@ -3,21 +3,11 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
 import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { app, db, Thumb, useList, useSettings } from "./common.jsx";
 
+import PackImport, { compress } from "./pack.jsx";
+
 const auth = getAuth(app);
 const values = form => Object.fromEntries(new FormData(form));
 const nextOrder = l => Math.max(0, ...l.map(x => x.order ?? 0)) + 1;
-// Reduce la imagen y la devuelve como texto para guardarla en Firestore
-async function compress(file, width) {
-  const img = await createImageBitmap(file);
-  const scale = Math.min(1, width / img.width, width / img.height);
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  const url = c.toDataURL("image/jpeg", 0.7);
-  if (url.length > 600000) throw new Error("La imagen sigue siendo demasiado grande");
-  return url;
-}
 
 function Panel({ say }) {
   const oops = e => { console.error(e); say("No se pudo completar: " + (e.code || e.message)); };
@@ -127,7 +117,7 @@ function Panel({ say }) {
     {seasons.map(se => {
       const list = episodes.filter(x => x.seasonId === se.id);
       return <ul key={se.id}>{list.map((x, i) => <li key={x.id}>
-        <div className="mini"><Thumb url={x.thumbUrl} /></div>
+        <div className="mini"><Thumb url={x.thumbUrl} number={x.number} title={x.title} /></div>
         <b>T{se.number} E{x.number}: {x.title}</b><span className="muted">{x.published ? "Publicado" : "Borrador"}</span>
         <div className="row">
           <button onClick={() => run(() => updateDoc(doc(db, "episodes", x.id), { published: !x.published }))}>{x.published ? "Despublicar" : "Publicar"}</button>
@@ -140,6 +130,8 @@ function Panel({ say }) {
         </div>
       </li>)}</ul>;
     })}
+
+    <PackImport seasons={seasons} episodes={episodes} say={say} />
 
     <form key={JSON.stringify(cfg)} onSubmit={ev => { ev.preventDefault(); const v = values(ev.target); run(() => setDoc(doc(db, "settings", "general"), v), "Configuración guardada."); }}>
       <h2>Configuración general</h2>

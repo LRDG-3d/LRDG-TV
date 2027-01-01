@@ -6,7 +6,12 @@ import { firebaseConfig } from "./firebase-config.js";
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
-export const Thumb = ({ url }) => url ? <img src={url} alt="" loading="lazy" /> : <span className="noimg">LRDG-TV</span>;
+export const Thumb = ({ url, number, title }) => url ? <img src={url} alt="" loading="lazy" /> : (
+  <span className="auto">
+    {number !== undefined && <b>E{number}</b>}
+    <small>{title || "LRDG-TV"}</small>
+  </span>
+);
 
 // Lista en tiempo real; null mientras carga
 export function useList(makeRef, onError) {

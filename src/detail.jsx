@@ -28,7 +28,7 @@ export function SeasonView({ season, seasons, episodes }) {
       <div className="eplist">
         {list.map(e => (
           <a key={e.id} href={"#ep/" + e.id}>
-            <div className="shot"><Thumb url={e.thumbUrl} /><span className="badge">E{e.number}</span></div>
+            <div className="shot"><Thumb url={e.thumbUrl} number={e.number} title={e.title} /><span className="badge">E{e.number}</span></div>
             <div>
               <h3>{e.title}{watched.includes(e.id) && " ✓"}</h3>
               <p>{e.description}</p>
