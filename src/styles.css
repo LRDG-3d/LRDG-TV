@@ -62,3 +62,6 @@ body:has(.stage) header{display:none}
 /* Imágenes que no son 16:9: completas y centradas */
 .shot img,.mini img{object-fit:contain;object-position:center}
 .stage .poster img{object-position:center}
+/* La imagen se ajusta al marco sin desbordarse por abajo */
+.shot,.mini{position:relative;overflow:hidden}
+.shot img,.mini img{position:absolute;inset:0;width:100%;height:100%;max-width:none}

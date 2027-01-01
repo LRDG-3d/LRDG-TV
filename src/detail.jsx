@@ -58,7 +58,7 @@ export function EpisodeView({ episode: e, season, episodes, buttonText }) {
   }
 
   return (
-    <Hero url={e.thumbUrl || season.thumbUrl}>
+    <Hero url={season.thumbUrl}>
       <select className="picker" aria-label="Episodio" value={e.id} onChange={ev => { location.hash = "ep/" + ev.target.value; }}>
         {episodes.filter(x => x.seasonId === season.id).map(x => <option key={x.id} value={x.id}>{x.title}</option>)}
       </select>
