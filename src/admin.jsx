@@ -95,8 +95,10 @@ function Panel({ say }) {
       }}>Eliminar</button>
     </div></li>)}</ul>
 
-    <form key={"e" + ep.key} onSubmit={saveEpisode}>
-      <h2>{ep.data ? "Editar episodio" : "Nuevo episodio"}</h2>
+    <PackImport seasons={seasons} episodes={episodes} say={say} />
+    {ep.data && (
+    <form id="editor" key={"e" + ep.key} onSubmit={saveEpisode}>
+      <h2>Editar episodio</h2>
       <label>Temporada <select name="seasonId" required defaultValue={e.seasonId || lastSeason}
         onChange={ev => { setLastSeason(ev.target.value); try { localStorage.setItem("season", ev.target.value); } catch {} }}>
         <option value="">Seleccionar temporada</option>
@@ -111,9 +113,10 @@ function Panel({ say }) {
       <div className="row">
         <button className="btn" value="publish" disabled={busy}>Publicar episodio</button>
         <button value="save" disabled={busy}>Guardar cambios</button>
-        <button type="button" onClick={clearEp}>Limpiar</button>
+        <button type="button" onClick={clearEp}>Cancelar</button>
       </div>
     </form>
+    )}
     {seasons.map(se => {
       const list = episodes.filter(x => x.seasonId === se.id);
       return <ul key={se.id}>{list.map((x, i) => <li key={x.id}>
@@ -122,7 +125,7 @@ function Panel({ say }) {
         <div className="row">
           <button onClick={() => run(() => updateDoc(doc(db, "episodes", x.id), { published: !x.published }))}>{x.published ? "Despublicar" : "Publicar"}</button>
           <Arrows col="episodes" list={list} i={i} />
-          <button onClick={() => { setPreview(""); setEp(p => ({ key: p.key + 1, data: x })); }}>Editar</button>
+          <button onClick={() => { setPreview(""); setEp(p => ({ key: p.key + 1, data: x })); setTimeout(() => document.getElementById("editor")?.scrollIntoView()); }}>Editar</button>
           <button disabled={busy} onClick={() => confirm(`¿Eliminar "${x.title}"?`) && run(async () => {
             await deleteDoc(doc(db, "episodes", x.id));
             if (ep.data?.id === x.id) clearEp();
@@ -130,8 +133,6 @@ function Panel({ say }) {
         </div>
       </li>)}</ul>;
     })}
-
-    <PackImport seasons={seasons} episodes={episodes} say={say} />
 
     <form key={JSON.stringify(cfg)} onSubmit={ev => { ev.preventDefault(); const v = values(ev.target); run(() => setDoc(doc(db, "settings", "general"), v), "Configuración guardada."); }}>
       <h2>Configuración general</h2>
