@@ -37,6 +37,13 @@ function match(names, episodes) {
   return { pairs, skipped, byNumber };
 }
 
+// Lee UTF-8; si falla, el formato antiguo de Windows (conserva tildes y ñ)
+async function readText(entry) {
+  const bytes = await entry.async("uint8array");
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim(); }
+  catch { return new TextDecoder("windows-1252").decode(bytes).trim(); }
+}
+
 export default function PackImport({ seasons, episodes, say }) {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState("");
@@ -49,23 +56,31 @@ export default function PackImport({ seasons, episodes, say }) {
     setBusy(true); setReport("");
     try {
       const zip = await JSZip.loadAsync(file);
-      const names = Object.keys(zip.files)
-        .filter(n => !zip.files[n].dir && !/(^|\/)(\.|__MACOSX)/.test(n) && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(n))
+      const files = Object.keys(zip.files)
+        .filter(n => !zip.files[n].dir && !/(^|\/)(\.|__MACOSX)/.test(n))
         .sort(natural);
-      const { pairs, skipped, byNumber } = match(names, episodes.filter(e => e.seasonId === season));
-      if (!pairs.length) return setReport("Ninguna imagen coincide con un episodio de esta temporada.");
-      const how = byNumber ? "por el número del nombre" : "por orden";
-      if (!confirm(`Se pondrán ${pairs.length} miniaturas ${how}. ¿Continuar?`)) return;
+      const list = episodes.filter(e => e.seasonId === season);
+      const images = match(files.filter(n => /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(n)), list);
+      const texts = match(files.filter(n => /\.txt$/i.test(n)), list);
+      const jobs = [
+        ...images.pairs.map(p => ({ ...p, get: async entry => ({ thumbUrl: await compress(await entry.async("blob"), 800) }) })),
+        ...texts.pairs.map(p => ({ ...p, get: async entry => {
+          const description = await readText(entry);
+          if (!description || description.length > 5000) throw new Error("Texto vacío o demasiado largo");
+          return { description };
+        } }))
+      ];
+      if (!jobs.length) return setReport("Ningún archivo coincide con un episodio de esta temporada.");
+      if (!confirm(`Se actualizarán ${images.pairs.length} miniaturas y ${texts.pairs.length} descripciones. ¿Continuar?`)) return;
       const failed = [];
-      for (const [i, { name, ep }] of pairs.entries()) {
-        setReport(`Subiendo ${i + 1} de ${pairs.length}…`);
-        try {
-          const thumbUrl = await compress(await zip.files[name].async("blob"), 800);
-          await updateDoc(doc(db, "episodes", ep.id), { thumbUrl });
-        } catch (e) { console.error(name, e); failed.push(name); }
+      for (const [i, { name, ep, get }] of jobs.entries()) {
+        setReport(`Subiendo ${i + 1} de ${jobs.length}…`);
+        try { await updateDoc(doc(db, "episodes", ep.id), await get(zip.files[name])); }
+        catch (e) { console.error(name, e); failed.push(name); }
       }
+      const skipped = [...images.skipped, ...texts.skipped];
       setReport([
-        `Listo: ${pairs.length - failed.length} miniaturas.`,
+        `Listo: ${jobs.length - failed.length} archivos aplicados.`,
         skipped.length && `Sin episodio: ${skipped.join(", ")}.`,
         failed.length && `Con error: ${failed.join(", ")}.`
       ].filter(Boolean).join(" "));
@@ -78,13 +93,13 @@ export default function PackImport({ seasons, episodes, say }) {
 
   return (
     <form onSubmit={run}>
-      <h2>Pack de miniaturas (ZIP)</h2>
+      <h2>Pack de miniaturas y descripciones (ZIP)</h2>
       <label>Temporada <select name="season" required>
         <option value="">Seleccionar temporada</option>
         {seasons.map(s => <option key={s.id} value={s.id}>{s.number}: {s.name}</option>)}
       </select></label>
       <label>Archivo ZIP <input name="pack" type="file" accept=".zip,application/zip" required /></label>
-      <button className="btn" disabled={busy}>Importar miniaturas</button>
+      <button className="btn" disabled={busy}>Importar pack</button>
       <p role="status">{report}</p>
     </form>
   );
