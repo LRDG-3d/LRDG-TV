@@ -37,6 +37,8 @@ async function findLinks(input) {
   const lines = input.split(/\s+/).filter(Boolean);
   if (!lines.length) return [];
   if (lines.length > 1 || /\.zip(\?|$)/i.test(lines[0])) return lines.map(url => ({ url, name: fileName(url) }));
+  const ia = lines[0].match(/^https?:\/\/(?:www\.)?archive\.org\/(?:download|details)\/([^/?#]+)\/?([^?#]*)/);
+  if (ia) return archiveLinks(ia[1], ia[2]);
   const gh = lines[0].match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/tree\/([^/]+)\/?(.*?)\/?$/);
   if (gh) {
     const res = await fetch(`https://api.github.com/repos/${gh[1]}/${gh[2]}/contents/${gh[4]}?ref=${gh[3]}`);
@@ -51,6 +53,20 @@ async function findLinks(input) {
     .map(a => new URL(a.getAttribute("href"), base).href)
     .filter(url => /\.zip(\?|$)/i.test(url))
     .map(url => ({ url, name: fileName(url) }));
+}
+// archive.org no deja leer su listado, pero sí su API de metadatos
+async function archiveLinks(id, path) {
+  const res = await fetch(`https://archive.org/metadata/${id}`);
+  if (!res.ok) throw new Error("archive.org no respondió");
+  const { files = [] } = await res.json();
+  const clean = decodeURIComponent(path).replace(/\/+$/, "");
+  const folder = clean ? clean + "/" : "";
+  const zips = files.filter(f => f.name.startsWith(folder) && /\.zip$/i.test(f.name));
+  if (!zips.length) throw new Error("no hay archivos ZIP en esa carpeta de archive.org");
+  return zips.map(f => ({
+    url: `https://archive.org/download/${id}/` + f.name.split("/").map(encodeURIComponent).join("/"),
+    name: f.name.split("/").pop()
+  }));
 }
 function fileName(url) {
   const last = url.split(/[?#]/)[0].split("/").pop();
